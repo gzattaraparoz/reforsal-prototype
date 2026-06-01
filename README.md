@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# REFORSAL — Prototipo funcional
 
-## Getting Started
+Prototipo conceptual del Sistema Integral de Gestión REFORSAL (Ente de Recuperación de Fondos para el Fortalecimiento del Sistema de Salud de Mendoza). Incluye los módulos internos (operador REFORSAL) y el portal externo (financiadores) en una misma aplicación, con datos mock en memoria.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js 16 (App Router) + React 19
+- TypeScript
+- Tailwind CSS v4
+- lucide-react para iconos
+- Sin backend ni base de datos: todo en memoria con React Context
+
+## Estructura
+
+```
+app/
+├── page.tsx                   # Landing con selector de rol
+├── operador/                  # Módulos internos REFORSAL
+│   ├── page.tsx               # Dashboard general
+│   ├── cuenta-corriente/      # Lista + detalle por financiador
+│   ├── facturas/[id]/         # Detalle de factura con historial
+│   ├── facturacion/           # Remitos HSI pendientes
+│   └── conciliacion/          # Extractos bancarios con matching
+└── portal/                    # Portal Financiadores
+    ├── page.tsx               # Dashboard del financiador
+    ├── facturas/              # Lista + detalle
+    ├── comprobantes/          # Listado + carga
+    ├── convenios/             # Convenios de descuento
+    ├── planes-pago/           # Planes en cuotas
+    └── notificaciones/        # Inbox
+
+lib/
+├── types.ts                   # Domain model
+├── seed.ts                    # Datos mock
+├── context.tsx                # Estado global con React Context
+└── utils.ts                   # Helpers de formato
+
+components/
+└── ui.tsx                     # UI primitives (Button, Card, Table, etc.)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Desarrollo local
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Abrir http://localhost:3000.
 
-## Learn More
+## Deploy a Vercel
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Si no tenés el CLI instalado:
+npm i -g vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Desde el directorio del proyecto:
+vercel
+# Seguir prompts (login, scope, link). Para producción:
+vercel --prod
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Configuración mínima Vercel: framework Next.js detectado automáticamente, build `next build`, output `.next`. Sin variables de entorno requeridas.
 
-## Deploy on Vercel
+## Datos mock
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Todos los datos viven en `lib/seed.ts` y se inicializan al cargar la app. Las acciones (cargar comprobantes, emitir facturas, imputar pagos, solicitar planes) modifican el estado en memoria durante la sesión pero se reinician al recargar la página.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Obras sociales mockeadas:
+
+- OSEP (Obra Social de Empleados Públicos de Mendoza)
+- DAMSU (Dirección de Acción Médico Social Universitaria)
+- OSDE Binario
+- Swiss Medical
+- OSPRERA
+
+## Diferencias con el sistema final
+
+Este prototipo simula la experiencia funcional del sistema pero no implementa:
+
+- Autenticación real (login con token PKI, JWT, etc.)
+- Integraciones reales con HSI, ARCA, SIDICO, Interbanking
+- Persistencia de datos
+- Firma digital y empaquetado ASiC
+- X-Road como columna de interoperabilidad
+
+El propósito del prototipo es validar la propuesta de UX y demostrar el alcance funcional del MVP, no reemplazar la fase de implementación real.
+
+## Acerca de
+
+Paroz Labs · Junio 2026
