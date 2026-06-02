@@ -19,12 +19,16 @@ import {
   Badge,
   Button,
 } from "@/components/ui";
-import { FileText, CheckCircle2, Clock, Send, ExternalLink } from "lucide-react";
+import { FileText, CheckCircle2, Clock, Send } from "lucide-react";
 import { useState } from "react";
+import { PreviewEmisionDialog } from "@/components/preview-emision-dialog";
+import { PreviewEmisionMasivaDialog } from "@/components/preview-emision-masiva-dialog";
 
 export default function FacturacionPage() {
   const { remitos, getObraSocial, getEfector, emitirFacturaDesdeRemito } = useReforsal();
   const [feedback, setFeedback] = useState<{ remitoId: string; msg: string } | null>(null);
+  const [previewRemitoId, setPreviewRemitoId] = useState<string | null>(null);
+  const [previewMasivo, setPreviewMasivo] = useState(false);
 
   const remitosValidados = remitos.filter((r) => r.estadoHSI === "validado");
   const remitosAuditando = remitos.filter((r) => r.estadoHSI === "auditado");
@@ -37,17 +41,18 @@ export default function FacturacionPage() {
     0,
   );
 
-  const handleEmitir = (remitoId: string) => {
+  const handleConfirmEmision = (remitoId: string) => {
     emitirFacturaDesdeRemito(remitoId);
     setFeedback({ remitoId, msg: "Factura emitida correctamente vía ARCA (WSFE)." });
     setTimeout(() => setFeedback(null), 4000);
   };
 
-  const handleEmitirMasivo = () => {
+  const handleConfirmEmisionMasiva = () => {
+    const cantidad = remitosValidados.length;
     remitosValidados.forEach((r) => emitirFacturaDesdeRemito(r.id));
     setFeedback({
       remitoId: "all",
-      msg: `${remitosValidados.length} facturas emitidas correctamente.`,
+      msg: `${cantidad} facturas emitidas correctamente.`,
     });
     setTimeout(() => setFeedback(null), 4000);
   };
@@ -59,7 +64,7 @@ export default function FacturacionPage() {
         description="Remitos validados en HSI listos para emisión de factura electrónica vía ARCA."
         actions={
           remitosValidados.length > 0 ? (
-            <Button onClick={handleEmitirMasivo}>
+            <Button onClick={() => setPreviewMasivo(true)}>
               <Send className="w-4 h-4" />
               Emitir {remitosValidados.length} facturas
             </Button>
@@ -134,10 +139,15 @@ export default function FacturacionPage() {
                   const efector = getEfector(r.efectorId);
                   const os = getObraSocial(r.obraSocialId);
                   return (
-                    <TR key={r.id}>
+                    <TR
+                      key={r.id}
+                      onClick={() => {
+                        window.location.href = `/operador/facturacion/${r.id}`;
+                      }}
+                    >
                       <TD>
                         <div className="flex items-center gap-2">
-                          <ExternalLink className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+                          <FileText className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
                           <span className="font-mono text-xs text-[var(--color-primary)]">
                             {r.numero}
                           </span>
@@ -156,9 +166,11 @@ export default function FacturacionPage() {
                         {r.fechaValidacion && formatDate(r.fechaValidacion)}
                       </TD>
                       <TD align="right">
-                        <Button size="sm" onClick={() => handleEmitir(r.id)}>
-                          Emitir factura
-                        </Button>
+                        <span onClick={(e) => e.stopPropagation()} className="inline-block">
+                          <Button size="sm" onClick={() => setPreviewRemitoId(r.id)}>
+                            Emitir factura
+                          </Button>
+                        </span>
                       </TD>
                     </TR>
                   );
@@ -200,7 +212,12 @@ export default function FacturacionPage() {
                   facturado: "success" as const,
                 };
                 return (
-                  <TR key={r.id}>
+                  <TR
+                    key={r.id}
+                    onClick={() => {
+                      window.location.href = `/operador/facturacion/${r.id}`;
+                    }}
+                  >
                     <TD className="font-mono text-xs">{r.numero}</TD>
                     <TD className="text-sm">{efector?.nombre}</TD>
                     <TD className="text-sm">{os?.nombreCorto}</TD>
@@ -226,6 +243,20 @@ export default function FacturacionPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <PreviewEmisionDialog
+        remitoId={previewRemitoId}
+        open={previewRemitoId !== null}
+        onOpenChange={(o) => !o && setPreviewRemitoId(null)}
+        onConfirm={handleConfirmEmision}
+      />
+
+      <PreviewEmisionMasivaDialog
+        remitos={remitosValidados}
+        open={previewMasivo}
+        onOpenChange={setPreviewMasivo}
+        onConfirm={handleConfirmEmisionMasiva}
+      />
     </div>
   );
 }

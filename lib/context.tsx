@@ -22,9 +22,11 @@ import type {
   Notificacion,
   ExtractoBancario,
   RemitoHSI,
+  Encuentro,
   SaldoFinanciador,
   EstadoFactura,
 } from "./types";
+import { generarEncuentros } from "./encuentros";
 
 interface ReforsalContextValue {
   // Catálogos
@@ -67,6 +69,8 @@ interface ReforsalContextValue {
   getSaldoFinanciador: (osId: string) => SaldoFinanciador;
   getAllSaldos: () => SaldoFinanciador[];
   getNotificacionesObraSocial: (osId: string) => Notificacion[];
+  getRemito: (id: string) => RemitoHSI | undefined;
+  getEncuentrosForRemito: (remitoId: string) => Encuentro[];
 }
 
 const ReforsalContext = createContext<ReforsalContextValue | null>(null);
@@ -165,6 +169,20 @@ export function ReforsalProvider({ children }: { children: ReactNode }) {
   const getAllSaldos = useCallback(
     () => obrasSociales.map((os) => getSaldoFinanciador(os.id)),
     [getSaldoFinanciador],
+  );
+
+  const getRemito = useCallback(
+    (id: string) => remitos.find((r) => r.id === id),
+    [remitos],
+  );
+
+  const getEncuentrosForRemito = useCallback(
+    (remitoId: string) => {
+      const remito = remitos.find((r) => r.id === remitoId);
+      if (!remito) return [];
+      return generarEncuentros(remito);
+    },
+    [remitos],
   );
 
   const getNotificacionesObraSocial = useCallback(
@@ -320,6 +338,8 @@ export function ReforsalProvider({ children }: { children: ReactNode }) {
         getSaldoFinanciador,
         getAllSaldos,
         getNotificacionesObraSocial,
+        getRemito,
+        getEncuentrosForRemito,
       }}
     >
       {children}

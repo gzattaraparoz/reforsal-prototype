@@ -193,6 +193,28 @@ export interface ExtractoBancario {
   comprobanteId?: string; // si ya fue imputado
 }
 
+export type EstadoEncuentro =
+  | "cargado"
+  | "auditado"
+  | "validado"
+  | "ajustado"
+  | "rechazado"
+  | "excluido";
+
+export interface Encuentro {
+  id: string;
+  remitoId: string;
+  fecha: string;
+  pacienteDni: string;
+  pacienteNombre: string;
+  prestacion: string;
+  codigoNomenclador: string;
+  profesional: string;
+  monto: number;
+  estado: EstadoEncuentro;
+  observacionAuditoria?: string;
+}
+
 export interface RemitoHSI {
   id: string;
   numero: string;

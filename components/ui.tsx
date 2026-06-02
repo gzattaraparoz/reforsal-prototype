@@ -1,8 +1,10 @@
 "use client";
 
 import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { EstadoFactura, EstadoComprobante, EstadoConvenio, EstadoPlanPago, EstadoCuota, EstadoExtracto } from "@/lib/types";
+import type { EstadoFactura, EstadoComprobante, EstadoConvenio, EstadoPlanPago, EstadoCuota, EstadoExtracto, EstadoEncuentro } from "@/lib/types";
 
 // ============================================================================
 // BUTTON
@@ -212,6 +214,20 @@ const estadoExtractoLabels: Record<EstadoExtracto, { label: string; tone: BadgeT
 
 export function EstadoExtractoBadge({ estado }: { estado: EstadoExtracto }) {
   const cfg = estadoExtractoLabels[estado];
+  return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
+}
+
+const estadoEncuentroLabels: Record<EstadoEncuentro, { label: string; tone: BadgeTone }> = {
+  cargado: { label: "Cargado", tone: "neutral" },
+  auditado: { label: "Auditado", tone: "info" },
+  validado: { label: "Validado", tone: "success" },
+  ajustado: { label: "Ajustado", tone: "warning" },
+  rechazado: { label: "Rechazado", tone: "danger" },
+  excluido: { label: "Excluido", tone: "neutral" },
+};
+
+export function EstadoEncuentroBadge({ estado }: { estado: EstadoEncuentro }) {
+  const cfg = estadoEncuentroLabels[estado];
   return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
 }
 
@@ -505,3 +521,145 @@ export function PageHeader({
     </div>
   );
 }
+
+// ============================================================================
+// DIALOG / MODAL
+// ============================================================================
+
+export function Dialog({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      {children}
+    </DialogPrimitive.Root>
+  );
+}
+
+export function DialogContent({
+  className,
+  children,
+  size = "md",
+}: {
+  className?: string;
+  children: ReactNode;
+  size?: "sm" | "md" | "lg" | "xl";
+}) {
+  const sizeCls = {
+    sm: "max-w-md",
+    md: "max-w-lg",
+    lg: "max-w-2xl",
+    xl: "max-w-4xl",
+  };
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Content
+        className={cn(
+          "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full",
+          "bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg shadow-xl",
+          "max-h-[90vh] overflow-y-auto",
+          sizeCls[size],
+          className,
+        )}
+      >
+        {children}
+        <DialogPrimitive.Close
+          className="absolute top-4 right-4 w-7 h-7 rounded-md hover:bg-[var(--color-neutral-light)] flex items-center justify-center text-[var(--color-text-muted)] transition-colors"
+          aria-label="Cerrar"
+        >
+          <X className="w-4 h-4" />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  );
+}
+
+export function DialogHeader({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "px-6 py-4 border-b border-[var(--color-border)] pr-12",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function DialogTitle({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <DialogPrimitive.Title
+      className={cn("font-semibold text-lg text-[var(--color-text)]", className)}
+    >
+      {children}
+    </DialogPrimitive.Title>
+  );
+}
+
+export function DialogDescription({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <DialogPrimitive.Description
+      className={cn("text-sm text-[var(--color-text-muted)] mt-1", className)}
+    >
+      {children}
+    </DialogPrimitive.Description>
+  );
+}
+
+export function DialogBody({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return <div className={cn("px-6 py-4", className)}>{children}</div>;
+}
+
+export function DialogFooter({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "px-6 py-4 border-t border-[var(--color-border)] flex items-center justify-end gap-2 bg-[var(--color-neutral-light)]/50",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export const DialogTrigger = DialogPrimitive.Trigger;
+export const DialogClose = DialogPrimitive.Close;
