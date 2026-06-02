@@ -23,10 +23,16 @@ import type {
   ExtractoBancario,
   RemitoHSI,
   Encuentro,
+  MensajeIntegracion,
   SaldoFinanciador,
   EstadoFactura,
 } from "./types";
 import { generarEncuentros } from "./encuentros";
+import {
+  generarMensajesParaFactura,
+  generarMensajesParaRemito,
+  generarMensajesGlobales,
+} from "./integraciones";
 
 interface ReforsalContextValue {
   // Catálogos
@@ -71,6 +77,9 @@ interface ReforsalContextValue {
   getNotificacionesObraSocial: (osId: string) => Notificacion[];
   getRemito: (id: string) => RemitoHSI | undefined;
   getEncuentrosForRemito: (remitoId: string) => Encuentro[];
+  getMensajesIntegracion: () => MensajeIntegracion[];
+  getMensajesParaFactura: (facturaId: string) => MensajeIntegracion[];
+  getMensajesParaRemito: (remitoId: string) => MensajeIntegracion[];
 }
 
 const ReforsalContext = createContext<ReforsalContextValue | null>(null);
@@ -184,6 +193,55 @@ export function ReforsalProvider({ children }: { children: ReactNode }) {
     },
     [remitos],
   );
+
+  const getMensajesParaFactura = useCallback(
+    (facturaId: string) => {
+      const f = facturas.find((x) => x.id === facturaId);
+      if (!f) return [];
+      const os = obrasSociales.find((o) => o.id === f.obraSocialId);
+      if (!os) return [];
+      // Match remito por número (en seed lo guardamos en remitoNumero)
+      const remito = remitos.find((r) => r.numero === f.remitoNumero);
+      return generarMensajesParaFactura(f, remito, os);
+    },
+    [facturas, remitos],
+  );
+
+  const getMensajesParaRemito = useCallback(
+    (remitoId: string) => {
+      const remito = remitos.find((r) => r.id === remitoId);
+      if (!remito) return [];
+      const enc = generarEncuentros(remito);
+      const ef = efectores.find((e) => e.id === remito.efectorId);
+      const os = obrasSociales.find((o) => o.id === remito.obraSocialId);
+      if (!ef || !os) return [];
+      return generarMensajesParaRemito(remito, enc, ef, os);
+    },
+    [remitos],
+  );
+
+  const getMensajesIntegracion = useCallback(() => {
+    const all: MensajeIntegracion[] = [];
+    // Solo mensajes para facturas que ya fueron emitidas
+    for (const f of facturas) {
+      const os = obrasSociales.find((o) => o.id === f.obraSocialId);
+      const remito = remitos.find((r) => r.numero === f.remitoNumero);
+      if (os) all.push(...generarMensajesParaFactura(f, remito, os));
+    }
+    // Mensajes para remitos
+    for (const r of remitos) {
+      const enc = generarEncuentros(r);
+      const ef = efectores.find((e) => e.id === r.efectorId);
+      const os = obrasSociales.find((o) => o.id === r.obraSocialId);
+      if (ef && os) all.push(...generarMensajesParaRemito(r, enc, ef, os));
+    }
+    // Mensajes globales (bancos, SIDICO, errores)
+    all.push(...generarMensajesGlobales(facturas, remitos, extractos, comprobantes));
+    // Ordenar por fecha desc
+    return all.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
+  }, [facturas, remitos, extractos, comprobantes]);
 
   const getNotificacionesObraSocial = useCallback(
     (osId: string) =>
@@ -340,6 +398,9 @@ export function ReforsalProvider({ children }: { children: ReactNode }) {
         getNotificacionesObraSocial,
         getRemito,
         getEncuentrosForRemito,
+        getMensajesIntegracion,
+        getMensajesParaFactura,
+        getMensajesParaRemito,
       }}
     >
       {children}

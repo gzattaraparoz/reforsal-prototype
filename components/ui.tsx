@@ -99,7 +99,7 @@ export function CardContent({ className, children, ...rest }: React.HTMLAttribut
 // BADGE — for estados
 // ============================================================================
 
-type BadgeTone =
+export type BadgeTone =
   | "info"
   | "success"
   | "warning"

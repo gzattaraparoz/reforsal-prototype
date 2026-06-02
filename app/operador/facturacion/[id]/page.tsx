@@ -35,9 +35,11 @@ import {
   ExternalLink,
   Calendar,
   Search,
+  Activity,
 } from "lucide-react";
 import type { EstadoEncuentro } from "@/lib/types";
 import { PreviewEmisionDialog } from "@/components/preview-emision-dialog";
+import { MensajesIntegracionLista } from "@/components/mensaje-integracion";
 
 const estadoHSILabels = {
   creado: { label: "Recién creado", tone: "neutral" as const },
@@ -52,8 +54,14 @@ export default function RemitoDetalle({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const { getRemito, getEncuentrosForRemito, getObraSocial, getEfector, emitirFacturaDesdeRemito } =
-    useReforsal();
+  const {
+    getRemito,
+    getEncuentrosForRemito,
+    getObraSocial,
+    getEfector,
+    emitirFacturaDesdeRemito,
+    getMensajesParaRemito,
+  } = useReforsal();
 
   const remito = getRemito(id);
   if (!remito) return notFound();
@@ -61,6 +69,7 @@ export default function RemitoDetalle({
   const os = getObraSocial(remito.obraSocialId);
   const efector = getEfector(remito.efectorId);
   const encuentros = getEncuentrosForRemito(remito.id);
+  const mensajesIntegracion = getMensajesParaRemito(remito.id);
   const estadoConfig = estadoHSILabels[remito.estadoHSI];
 
   const [filtroEstado, setFiltroEstado] = useState<EstadoEncuentro | "todos">("todos");
@@ -337,6 +346,25 @@ export default function RemitoDetalle({
               </TBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-4 h-4" />
+            Origen HSI y trazabilidad
+          </CardTitle>
+          <CardDescription>
+            Mensajes intercambiados con HSI relacionados a este remito (recepción del archivo
+            original, validación). Click en cada uno para ver el payload completo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <MensajesIntegracionLista
+            mensajes={mensajesIntegracion}
+            emptyText="Este remito no registra mensajes de integración."
+          />
         </CardContent>
       </Card>
 

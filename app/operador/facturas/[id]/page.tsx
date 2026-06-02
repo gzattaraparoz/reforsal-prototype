@@ -34,7 +34,9 @@ import {
   Receipt,
   History,
   Banknote,
+  Activity,
 } from "lucide-react";
+import { MensajesIntegracionLista } from "@/components/mensaje-integracion";
 
 const estadoLabels: Record<string, string> = {
   emitida: "Emitida",
@@ -54,13 +56,15 @@ export default function FacturaDetalle({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const { getFactura, getObraSocial, getEfector, comprobantes } = useReforsal();
+  const { getFactura, getObraSocial, getEfector, comprobantes, getMensajesParaFactura } =
+    useReforsal();
 
   const factura = getFactura(id);
   if (!factura) return notFound();
 
   const os = getObraSocial(factura.obraSocialId);
   const efector = getEfector(factura.efectorId);
+  const mensajesIntegracion = getMensajesParaFactura(factura.id);
   const dias = daysFromNow(factura.fechaVencimiento);
   const totalNC = factura.notasCredito.reduce((s, x) => s + x.monto, 0);
   const totalND = factura.notasDebito.reduce((s, x) => s + x.monto, 0);
@@ -362,6 +366,25 @@ export default function FacturaDetalle({
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="w-4 h-4" />
+            Trazabilidad de integraciones
+          </CardTitle>
+          <CardDescription>
+            Mensajes intercambiados con sistemas externos relacionados a esta factura (ARCA, HSI vía
+            X-Road). Click en cada uno para ver el payload completo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <MensajesIntegracionLista
+            mensajes={mensajesIntegracion}
+            emptyText="Esta factura no registra mensajes de integración."
+          />
         </CardContent>
       </Card>
     </div>

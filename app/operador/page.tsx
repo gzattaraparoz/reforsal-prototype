@@ -18,7 +18,6 @@ import {
   TD,
   EstadoFacturaBadge,
   Badge,
-  Progress,
 } from "@/components/ui";
 import {
   Wallet,
@@ -111,7 +110,8 @@ export default function OperadorDashboard() {
             <div>
               <CardTitle>Saldo por financiador</CardTitle>
               <CardDescription>
-                Top 5 financiadores con mayor saldo pendiente.
+                Top 5 financiadores con mayor saldo pendiente. La barra muestra la composición del
+                saldo por estado de cobranza.
               </CardDescription>
             </div>
             <Link
@@ -122,13 +122,29 @@ export default function OperadorDashboard() {
             </Link>
           </CardHeader>
           <CardContent>
+            {/* Leyenda */}
+            <div className="flex flex-wrap items-center gap-4 mb-4 pb-3 border-b border-[var(--color-border)]">
+              <LegendDot color="success" label="Sano (no vencido)" />
+              <LegendDot color="warning" label="Vencido (≤60 días)" />
+              <LegendDot color="danger" label="Mora (+60 días)" />
+              <LegendDot color="purple" label="En gestión" />
+            </div>
+
             <div className="space-y-4">
               {topSaldos.map((s) => {
                 const os = getObraSocial(s.obraSocialId);
                 if (!os) return null;
-                const pctMora = s.saldoTotal > 0
-                  ? (s.saldoEnMora / s.saldoTotal) * 100
-                  : 0;
+                // Composición del saldo
+                const sano = s.saldoTotal - s.saldoVencido - s.saldoEnGestion;
+                const vencidoSinMora = Math.max(s.saldoVencido - s.saldoEnMora, 0);
+                const mora = s.saldoEnMora;
+                const gestion = s.saldoEnGestion;
+                // Porcentajes relativos al saldo máximo (para comparar tamaños entre financiadores)
+                const sanoPct = (sano / maxSaldo) * 100;
+                const vencidoPct = (vencidoSinMora / maxSaldo) * 100;
+                const moraPct = (mora / maxSaldo) * 100;
+                const gestionPct = (gestion / maxSaldo) * 100;
+
                 return (
                   <Link
                     key={s.obraSocialId}
@@ -161,14 +177,35 @@ export default function OperadorDashboard() {
                         )}
                       </div>
                     </div>
-                    <div className="flex gap-3 items-center">
-                      <Progress
-                        value={(s.saldoTotal / maxSaldo) * 100}
-                        tone={pctMora > 30 ? "danger" : pctMora > 10 ? "warning" : "primary"}
-                      />
-                      <div className="text-xs text-[var(--color-text-muted)] w-12 text-right shrink-0">
-                        {pctMora.toFixed(0)}% mora
-                      </div>
+                    <div className="flex h-2.5 w-full bg-[var(--color-neutral-light)] rounded-full overflow-hidden">
+                      {sano > 0 && (
+                        <div
+                          className="bg-[var(--color-success)]"
+                          style={{ width: `${sanoPct}%` }}
+                          title={`Sano: ${formatARS(sano)}`}
+                        />
+                      )}
+                      {vencidoSinMora > 0 && (
+                        <div
+                          className="bg-[var(--color-warning)]"
+                          style={{ width: `${vencidoPct}%` }}
+                          title={`Vencido (≤60d): ${formatARS(vencidoSinMora)}`}
+                        />
+                      )}
+                      {mora > 0 && (
+                        <div
+                          className="bg-[var(--color-danger)]"
+                          style={{ width: `${moraPct}%` }}
+                          title={`Mora (+60d): ${formatARS(mora)}`}
+                        />
+                      )}
+                      {gestion > 0 && (
+                        <div
+                          className="bg-[var(--color-purple)]"
+                          style={{ width: `${gestionPct}%` }}
+                          title={`En gestión: ${formatARS(gestion)}`}
+                        />
+                      )}
                     </div>
                   </Link>
                 );
@@ -313,6 +350,27 @@ export default function OperadorDashboard() {
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function LegendDot({
+  color,
+  label,
+}: {
+  color: "success" | "warning" | "danger" | "purple";
+  label: string;
+}) {
+  const bg = {
+    success: "bg-[var(--color-success)]",
+    warning: "bg-[var(--color-warning)]",
+    danger: "bg-[var(--color-danger)]",
+    purple: "bg-[var(--color-purple)]",
+  }[color];
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className={`w-2.5 h-2.5 rounded-full ${bg}`} />
+      <span className="text-xs text-[var(--color-text-muted)]">{label}</span>
     </div>
   );
 }

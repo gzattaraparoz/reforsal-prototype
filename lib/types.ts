@@ -229,6 +229,51 @@ export interface RemitoHSI {
   facturaId?: string;
 }
 
+// ============================================================================
+// BITÁCORA DE INTEGRACIONES
+// ============================================================================
+
+export type SistemaExterno =
+  | "hsi"
+  | "sidico"
+  | "arca"
+  | "interbanking"
+  | "gde"
+  | "banco_nacion"
+  | "banco_supervielle";
+
+export type DireccionIntegracion = "entrada" | "salida";
+
+export type ResultadoIntegracion = "ok" | "error" | "pendiente";
+
+export type FormatoPayload = "xml" | "json" | "txt" | "csv" | "binary";
+
+export type EntidadRelacionada =
+  | "factura"
+  | "remito"
+  | "comprobante"
+  | "transferencia"
+  | "extracto"
+  | "boleta_deuda"
+  | "expediente";
+
+export interface MensajeIntegracion {
+  id: string;
+  fecha: string; // ISO timestamp
+  sistema: SistemaExterno;
+  operacion: string; // human-friendly: "Emisión de factura", "Recepción de extracto", etc.
+  direccion: DireccionIntegracion;
+  resultado: ResultadoIntegracion;
+  formato: FormatoPayload;
+  payload: string;
+  errorMensaje?: string;
+  entidadTipo?: EntidadRelacionada;
+  entidadId?: string;
+  entidadLabel?: string; // texto descriptivo: "Factura 0001-00012345"
+  duracionMs?: number;
+  usuario?: string;
+}
+
 // Aggregates / computed helpers
 export interface SaldoFinanciador {
   obraSocialId: string;

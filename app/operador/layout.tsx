@@ -12,6 +12,7 @@ import {
   ShoppingCart,
   LogOut,
   Bell,
+  Activity,
 } from "lucide-react";
 import { useReforsal } from "@/lib/context";
 import { cn } from "@/lib/utils";
@@ -22,9 +23,9 @@ const nav = [
   { href: "/operador/cuenta-corriente", label: "Cuenta Corriente", icon: Wallet },
   { href: "/operador/facturacion", label: "Facturación", icon: FileText },
   { href: "/operador/conciliacion", label: "Conciliación bancaria", icon: Banknote },
+  { href: "/operador/integraciones", label: "Bitácora de integraciones", icon: Activity },
   { href: "/operador/cobros", label: "Gestión de Cobros", icon: Gavel, disabled: true },
   { href: "/operador/legal", label: "Asesoría Letrada", icon: Scale, disabled: true },
-  { href: "/operador/compras", label: "Compras", icon: ShoppingCart, disabled: true },
 ];
 
 export default function OperadorLayout({ children }: { children: React.ReactNode }) {
